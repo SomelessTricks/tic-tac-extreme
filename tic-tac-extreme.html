@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Extreme</title>
+<style>
+/* ===== RESET ===== */
+*{ margin:0; padding:0; box-sizing:border-box; }
+
+body{
+  font-family: Arial, sans-serif;
+  background: black;
+  overflow: hidden;
+  color: white;
+}
+
+/* ===== INTRO ===== */
+#intro{
+  position: fixed; inset: 0;
+  background: black; z-index: 9999;
+  transition: opacity 1s;
+}
+#scene{ position: absolute; inset: 0; }
+#dialogue{
+  position: absolute; bottom: 22%; width: 100%;
+  text-align: center; font-size: 22px; letter-spacing: 1px;
+  opacity: 0; transition: opacity 0.5s;
+  text-shadow: 0 0 12px rgba(96,165,250,0.9);
+}
+#logoStage{
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  opacity: 0; transform: scale(2);
+  transition: opacity 1.5s ease, transform 1.5s ease;
+  pointer-events: none;
+}
+#logo{
+  font-size: 52px; font-weight: 900; letter-spacing: 4px;
+  text-shadow: 0 0 20px #f97316, 0 0 50px #ef4444, 0 0 80px #dc2626;
+  color: white;
+}
+#logoSub{ margin-top: 10px; font-size: 15px; letter-spacing: 6px; color: #94a3b8; text-transform: uppercase; }
+
+/* ===== GAME ===== */
+#gameContainer{
+  display: none; position: fixed; inset: 0;
+  background: linear-gradient(135deg,#020617,#0f172a,#1e3a8a);
+  overflow: auto; padding: 15px;
+  justify-content: center; align-items: center;
+}
+.container{
+  width: 100%; max-width: 1200px;
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(12px);
+  border-radius: 25px; padding: 20px;
+  display: flex; gap: 20px;
+  box-shadow: 0 0 35px rgba(0,0,0,0.5);
+}
+.left-panel{ width: 35%; display: flex; flex-direction: column; justify-content: space-between; }
+.right-panel{ width: 65%; display: flex; justify-content: center; align-items: center; flex-direction: column; gap: 14px; }
+@media(max-width:850px){
+  .container{ flex-direction: column; }
+  .left-panel,.right-panel{ width: 100%; }
+}
+h1{ font-size: 40px; margin-bottom: 20px; color: #60a5fa; text-shadow: 0 0 15px #3b82f6; }
+.settings{ display: grid; gap: 12px; margin-bottom: 20px; }
+select, input{
+  width: 100%; padding: 12px; border: none; border-radius: 12px;
+  background: #0f172a; color: white; font-size: 16px;
+}
+button{
+  padding: 12px; border: none; border-radius: 12px;
+  color: white; font-size: 16px; font-weight: bold;
+  cursor: pointer; transition: 0.2s;
+}
+button:hover{ transform: scale(1.03); }
+#startBtn{ background: #16a34a; box-shadow: 0 0 15px rgba(34,197,94,0.5); }
+.blue-btn{ background: #2563eb; }
+.red-btn{ background: #dc2626; }
+.purple-btn{ background: #7c3aed; }
+.gray-btn{ background: #374151; }
+
+.scoreboard{ display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 20px; }
+.score{ background: #111827; padding: 15px; border-radius: 15px; text-align: center; }
+.score h2{ font-size: 13px; color: #93c5fd; margin-bottom: 5px; }
+.score span{ font-size: 28px; font-weight: bold; }
+
+.timer-box{ background: #111827; padding: 15px; border-radius: 15px; margin-bottom: 15px; text-align: center; }
+.timer{ font-size: 24px; font-weight: bold; color: #facc15; margin-bottom: 8px; }
+
+.status{ text-align: center; font-size: 22px; min-height: 30px; margin-bottom: 15px; }
+.paused-status{ color: #facc15; text-shadow: 0 0 10px #facc15; }
+
+.bottom-controls{ background: #111827; padding: 15px; border-radius: 15px; margin-top: 15px; display: grid; gap: 10px; }
+
+/* ===== CHAT ===== */
+#chatBox{
+  width: 100%; max-width: 500px;
+  background: #111827; border-radius: 15px;
+  padding: 12px; display: none; flex-direction: column; gap: 8px;
+}
+#chatMessages{
+  height: 100px; overflow-y: auto;
+  font-size: 13px; color: #cbd5e1;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 4px;
+}
+#chatMessages::-webkit-scrollbar{ width: 4px; }
+#chatMessages::-webkit-scrollbar-thumb{ background: #334155; border-radius: 2px; }
+.chat-row{ display: flex; gap: 8px; }
+#chatInput{
+  flex: 1; padding: 8px 12px; border-radius: 10px;
+  background: #1e293b; color: white; border: none; font-size: 14px;
+}
+#chatSend{ padding: 8px 14px; font-size: 13px; border-radius: 10px; background: #2563eb; }
+
+/* ===== MULTIPLAYER MODAL ===== */
+#mpOverlay{
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75); z-index: 100;
+  justify-content: center; align-items: center;
+}
+#mpOverlay.open{ display: flex; }
+#mpModal{
+  background: #0f172a; border: 1px solid #1e3a8a;
+  border-radius: 20px; padding: 28px 24px;
+  width: 90%; max-width: 360px;
+  display: grid; gap: 14px;
+  box-shadow: 0 0 40px rgba(59,130,246,0.3);
+  position: relative;
+}
+#mpModal h2{ text-align: center; font-size: 22px; color: #60a5fa; margin-bottom: 4px; }
+#mpModal .mp-desc{ text-align: center; font-size: 13px; color: #64748b; margin-top: -8px; }
+#mpStatus{ text-align: center; font-size: 15px; color: #a3e635; min-height: 20px; }
+.mp-divider{ border: none; border-top: 1px solid #1e293b; }
+#closeModal{
+  position: absolute; top: 12px; right: 14px;
+  background: none; border: none; color: #64748b;
+  font-size: 22px; cursor: pointer; padding: 0; line-height: 1;
+}
+#closeModal:hover{ color: white; transform: none; }
+#roomCodeDisplay{
+  background: #1e293b; border-radius: 10px; padding: 10px;
+  text-align: center; font-size: 28px; font-weight: bold;
+  letter-spacing: 8px; color: #facc15; display: none;
+}
+.copy-hint{ text-align:center; font-size:12px; color:#475569; }
+
+/* ===== BOARD ===== */
+.board{
+  width: min(80vw,500px); height: min(80vw,500px);
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 10px;
+}
+.board.locked{ opacity: 0.45; pointer-events: none; filter: grayscale(0.7); }
+.cell{
+  border: none; border-radius: 18px; background: #1e293b;
+  color: white; font-size: clamp(40px,8vw,80px);
+  font-weight: bold; cursor: pointer; transition: 0.2s;
+}
+.cell:hover{ transform: scale(1.03); background: #334155; }
+.win{
+  background: #22c55e !important; color: black;
+  animation: glow 0.8s infinite alternate;
+}
+@keyframes glow{
+  from{ transform: scale(1); box-shadow: 0 0 10px #22c55e; }
+  to{ transform: scale(1.08); box-shadow: 0 0 30px #22c55e; }
+}
+
+/* ===== CONNECTION BADGE ===== */
+#connBadge{
+  position: fixed; top: 12px; right: 12px;
+  padding: 6px 14px; border-radius: 20px;
+  font-size: 12px; font-weight: bold; letter-spacing: 1px;
+  display: none; z-index: 50;
+}
+#connBadge.online{ background: #16a34a; display: block; }
+#connBadge.offline{ background: #dc2626; display: block; }
+
+.footer{ margin-top: 15px; text-align: center; color: #94a3b8; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- CONNECTION BADGE -->
+<div id="connBadge">🟢 ONLINE</div>
+
+<!-- ===== INTRO ===== -->
+<div id="intro">
+  <canvas id="scene"></canvas>
+  <div id="dialogue"></div>
+  <div id="logoStage">
+    <div id="logo">TIC TAC EXTREME</div>
+    <div id="logoSub">Online Multiplayer Edition</div>
+  </div>
+</div>
+
+<!-- ===== MULTIPLAYER MODAL ===== -->
+<div id="mpOverlay">
+  <div id="mpModal">
+    <button id="closeModal" onclick="closeMpModal()">✕</button>
+    <h2>🌐 Online Multiplayer</h2>
+    <p class="mp-desc">Play with anyone anywhere in the world</p>
+    <div id="mpStatus"></div>
+    <button class="blue-btn" onclick="createRoom()">Create Room</button>
+    <hr class="mp-divider">
+    <input id="joinId" placeholder="Enter 4-digit room code" maxlength="4" style="text-align:center;letter-spacing:4px;font-size:20px;">
+    <button class="blue-btn" onclick="joinRoom()">Join Room</button>
+    <div id="roomCodeDisplay"></div>
+    <p class="copy-hint" id="copyHint" style="display:none">Share this code with your friend</p>
+  </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="gameContainer">
+  <div class="container">
+
+    <div class="left-panel">
+      <div>
+        <h1>Tic Tac Extreme</h1>
+        <div class="settings">
+          <select id="mode">
+            <option value="ai">🤖 Vs AI</option>
+            <option value="two">👥 Two Players</option>
+            <option value="online">🌐 Online Multiplayer</option>
+          </select>
+          <select id="difficulty">
+            <option value="easy">🟢 Easy</option>
+            <option value="medium">🟡 Medium</option>
+            <option value="hard">🔴 Hard</option>
+            <option value="impossible">☠ Impossible</option>
+          </select>
+          <select id="matchTime">
+            <option value="60">⏱ 1 Minute Match</option>
+            <option value="180">⏱ 3 Minute Match</option>
+            <option value="300">⏱ 5 Minute Match</option>
+            <option value="600">⏱ 10 Minute Match</option>
+          </select>
+        </div>
+
+        <div class="scoreboard">
+          <div class="score"><h2>X SCORE</h2><span id="xScore">0</span></div>
+          <div class="score"><h2>DRAWS</h2><span id="drawScore">0</span></div>
+          <div class="score"><h2>O SCORE</h2><span id="oScore">0</span></div>
+        </div>
+
+        <div class="timer-box">
+          <div class="timer" id="matchTimer">🏆 Match: 00:00</div>
+          <div class="timer" id="turnTimer">⏳ Turn: 10</div>
+        </div>
+
+        <div class="status" id="status">Press Start Match</div>
+
+        <div class="bottom-controls">
+          <button class="purple-btn" id="mpBtn" onclick="openMpModal()" style="display:none">🌐 Connect Online</button>
+          <button id="startBtn" onclick="startGame()">▶ Start Match</button>
+          <button class="red-btn" onclick="resetScores()">🗑 Reset Scores</button>
+        </div>
+      </div>
+      <div class="footer">Online Multiplayer • AI • Timers • Chat</div>
+    </div>
+
+    <div class="right-panel">
+      <div class="board" id="board"></div>
+
+      <!-- CHAT (shown in online mode) -->
+      <div id="chatBox">
+        <div style="font-size:12px;color:#64748b;letter-spacing:1px;">💬 CHAT</div>
+        <div id="chatMessages"></div>
+        <div class="chat-row">
+          <input id="chatInput" placeholder="Say something..." maxlength="100" onkeydown="if(event.key==='Enter')sendChat()">
+          <button id="chatSend" class="blue-btn" onclick="sendChat()">Send</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== INTRO SCRIPT ===== -->
+<script>
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+let w, h, stars = [], particles = [];
+
+function resize(){ w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+resize();
+window.addEventListener("resize", resize);
+
+stars = Array.from({length:200}, ()=>({
+  x:Math.random()*window.innerWidth,
+  y:Math.random()*window.innerHeight,
+  z:Math.random()*2+0.5
+}));
+
+function drawBg(){
+  ctx.fillStyle="black"; ctx.fillRect(0,0,w,h);
+  for(let s of stars){
+    ctx.fillStyle=`rgba(255,255,255,${0.4+s.z*0.3})`;
+    ctx.fillRect(s.x,s.y,s.z,s.z);
+    s.y+=s.z*0.5; if(s.y>h){s.y=0;s.x=Math.random()*w;}
+  }
+  for(let p of particles){
+    ctx.globalAlpha=p.life; ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill();
+    p.y-=p.speed; p.x+=p.vx; p.life-=0.015;
+  }
+  ctx.globalAlpha=1;
+  particles=particles.filter(p=>p.life>0);
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+const scenes=["🌌 The universe awakens...","⚔️ Champions are chosen...","🔥 Reality stabilizes...","🎮 Prepare for battle..."];
+let sceneIndex=0;
+const dialogue=document.getElementById("dialogue");
+const logoStage=document.getElementById("logoStage");
+
+function burst(count=30){
+  const colors=["#f97316","#ef4444","#facc15","#60a5fa","#a78bfa"];
+  for(let i=0;i<count;i++) particles.push({
+    x:Math.random()*w, y:h*(0.5+Math.random()*0.5),
+    size:Math.random()*5+2, speed:Math.random()*5+2,
+    vx:(Math.random()-0.5)*3, life:0.8+Math.random()*0.2,
+    color:colors[Math.floor(Math.random()*colors.length)]
+  });
+}
+
+function nextScene(){
+  if(sceneIndex<scenes.length){
+    dialogue.style.opacity=1; dialogue.innerText=scenes[sceneIndex]; burst(25); sceneIndex++;
+    setTimeout(nextScene,2000);
+  } else showLogo();
+}
+
+function showLogo(){
+  dialogue.style.opacity=0;
+  logoStage.style.opacity=1; logoStage.style.transform="scale(1)";
+  burst(50); setTimeout(endIntro,2500);
+}
+
+function endIntro(){
+  const intro=document.getElementById("intro");
+  intro.style.opacity=0;
+  setTimeout(()=>{
+    intro.style.display="none";
+    const gc=document.getElementById("gameContainer");
+    gc.style.display="flex";
+    initGame();
+  },1000);
+}
+
+window.addEventListener("load",()=>setTimeout(nextScene,400));
+</script>
+
+<!-- ===== GAME SCRIPT ===== -->
+<script>
+// ── WebSocket state ──
+let ws = null;
+let myTurn = false;
+let mySymbol = "X";
+let onlineReady = false;
+
+// ── Game state ──
+let started = false;
+let gameActive = false;
+let boardState = ["","","","","","","","",""];
+let currentPlayer = "X";
+let xScore=0, oScore=0, drawScore=0;
+let matchTimeLeft=60, turnTimeLeft=10;
+let matchInterval=null, turnInterval=null;
+
+const winPatterns=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+// ── DOM refs ──
+const board          = document.getElementById("board");
+const statusText     = document.getElementById("status");
+const matchTimerText = document.getElementById("matchTimer");
+const turnTimerText  = document.getElementById("turnTimer");
+const modeSelect     = document.getElementById("mode");
+const difficultySelect = document.getElementById("difficulty");
+const matchTimeSelect  = document.getElementById("matchTime");
+const mpStatus       = document.getElementById("mpStatus");
+const roomCodeDisplay= document.getElementById("roomCodeDisplay");
+const connBadge      = document.getElementById("connBadge");
+const chatBox        = document.getElementById("chatBox");
+const chatMessages   = document.getElementById("chatMessages");
+
+// ── Init ──
+function initGame(){
+  createBoard();
+  board.classList.add("locked");
+  difficultySelect.addEventListener("change", pauseForRestart);
+  modeSelect.addEventListener("change", onModeChange);
+  matchTimeSelect.addEventListener("change", pauseForRestart);
+  onModeChange();
+}
+
+function onModeChange(){
+  const isOnline = modeSelect.value === "online";
+  document.getElementById("mpBtn").style.display = isOnline ? "block" : "none";
+  difficultySelect.style.display = modeSelect.value === "ai" ? "block" : "none";
+  chatBox.style.display = "none";
+  pauseForRestart();
+}
+
+function vibrate(p){ if(navigator.vibrate) navigator.vibrate(p); }
+
+// ── Board ──
+function createBoard(){
+  board.innerHTML="";
+  boardState.forEach((cell,i)=>{
+    const btn=document.createElement("button");
+    btn.classList.add("cell");
+    btn.textContent=cell;
+    btn.onclick=()=>handleMove(i);
+    board.appendChild(btn);
+  });
+}
+
+function updateScores(){
+  document.getElementById("xScore").textContent=xScore;
+  document.getElementById("oScore").textContent=oScore;
+  document.getElementById("drawScore").textContent=drawScore;
+}
+
+// ── Multiplayer Modal ──
+function openMpModal(){
+  document.getElementById("mpOverlay").classList.add("open");
+  mpStatus.textContent="";
+  roomCodeDisplay.style.display="none";
+  document.getElementById("copyHint").style.display="none";
+}
+
+function closeMpModal(){
+  document.getElementById("mpOverlay").classList.remove("open");
+}
+
+// ── WebSocket ──
+function getWSUrl(){
+  // Auto-detect: if on Railway (https), use wss. If local, use ws.
+  const protocol = location.protocol === "https:" ? "wss" : "ws";
+  return `${protocol}://${location.host}`;
+}
+
+function connectWS(onOpen){
+  if(ws && ws.readyState === 1){ if(onOpen) onOpen(); return; }
+
+  mpStatus.textContent="🔄 Connecting...";
+  ws = new WebSocket(getWSUrl());
+
+  ws.onopen = ()=>{ if(onOpen) onOpen(); };
+
+  ws.onmessage = (e)=>{
+    const msg = JSON.parse(e.data);
+
+    if(msg.type === "created"){
+      roomCodeDisplay.style.display="block";
+      roomCodeDisplay.textContent=msg.code;
+      document.getElementById("copyHint").style.display="block";
+      mpStatus.textContent="⏳ Waiting for opponent...";
+    }
+    else if(msg.type === "opponent_joined"){
+      mpStatus.textContent="✅ Opponent connected!";
+      onlineReady=true; myTurn=true; mySymbol="X";
+      connBadge.textContent="🟢 ONLINE"; connBadge.className="online";
+      chatBox.style.display="flex";
+      setTimeout(closeMpModal,1200);
+    }
+    else if(msg.type === "joined"){
+      mpStatus.textContent="✅ Joined! Ready to play.";
+      onlineReady=true; myTurn=false; mySymbol="O";
+      connBadge.textContent="🟢 ONLINE"; connBadge.className="online";
+      chatBox.style.display="flex";
+      setTimeout(closeMpModal,1200);
+    }
+    else if(msg.type === "move"){
+      handleOpponentMove(msg.index);
+    }
+    else if(msg.type === "restart"){
+      restartGame();
+    }
+    else if(msg.type === "chat"){
+      addChatMessage("Opponent", msg.message);
+    }
+    else if(msg.type === "opponent_left"){
+      gameActive=false;
+      statusText.textContent="❌ Opponent disconnected";
+      onlineReady=false;
+      connBadge.textContent="🔴 DISCONNECTED"; connBadge.className="offline";
+      chatBox.style.display="none";
+    }
+    else if(msg.type === "error"){
+      mpStatus.textContent="⚠ "+msg.message;
+    }
+  };
+
+  ws.onclose = ()=>{
+    if(modeSelect.value==="online" && onlineReady){
+      statusText.textContent="❌ Connection lost";
+      onlineReady=false;
+      connBadge.className="offline";
+      connBadge.textContent="🔴 OFFLINE";
+    }
+  };
+}
+
+function createRoom(){
+  mpStatus.textContent="";
+  roomCodeDisplay.style.display="none";
+  connectWS(()=>{ ws.send(JSON.stringify({type:"create"})); });
+}
+
+function joinRoom(){
+  const code=document.getElementById("joinId").value.trim();
+  if(code.length!==4){ mpStatus.textContent="⚠ Enter a 4-digit code"; return; }
+  connectWS(()=>{ ws.send(JSON.stringify({type:"join",code})); });
+}
+
+// ── Chat ──
+function sendChat(){
+  const input=document.getElementById("chatInput");
+  const msg=input.value.trim();
+  if(!msg||!ws||ws.readyState!==1) return;
+  ws.send(JSON.stringify({type:"chat",message:msg}));
+  addChatMessage("You", msg);
+  input.value="";
+}
+
+function addChatMessage(from, msg){
+  const el=document.createElement("div");
+  el.style.color = from==="You"?"#60a5fa":"#a3e635";
+  el.textContent=`${from}: ${msg}`;
+  chatMessages.appendChild(el);
+  chatMessages.scrollTop=chatMessages.scrollHeight;
+}
+
+// ── Game Logic ──
+function startGame(){
+  if(modeSelect.value==="online" && !onlineReady){
+    statusText.textContent="⚠ Click 'Connect Online' first";
+    statusText.classList.add("paused-status");
+    return;
+  }
+  started=true; gameActive=true;
+  board.classList.remove("locked");
+  statusText.classList.remove("paused-status");
+  matchTimeLeft=parseInt(matchTimeSelect.value);
+  restartGame();
+  startMatchTimer();
+  vibrate([100,50,100]);
+  statusText.textContent="🎮 Match Started!";
+}
+
+function pauseForRestart(){
+  started=false; gameActive=false;
+  clearInterval(turnInterval); clearInterval(matchInterval);
+  board.classList.add("locked");
+  statusText.classList.add("paused-status");
+  statusText.textContent="⚙ Settings Changed – Press Start";
+}
+
+function resetScores(){
+  xScore=0; oScore=0; drawScore=0;
+  updateScores();
+  pauseForRestart();
+}
+
+function handleMove(index){
+  if(boardState[index]!==""||!gameActive||!started) return;
+  if(modeSelect.value==="online"&&!myTurn) return;
+
+  vibrate(40);
+  const sym = modeSelect.value==="online" ? mySymbol : currentPlayer;
+  boardState[index]=sym;
+  createBoard();
+
+  if(modeSelect.value==="online"){
+    ws.send(JSON.stringify({type:"move",index}));
+    myTurn=false;
+    statusText.textContent="⏳ Opponent's Turn";
+    if(checkWinner()) return;
+    checkDraw();
+  } else {
+    if(checkWinner()) return;
+    if(checkDraw()) return;
+    switchPlayer();
+    if(modeSelect.value==="ai"&&currentPlayer==="O") setTimeout(aiMove,300);
+  }
+}
+
+function handleOpponentMove(index){
+  const opSym=mySymbol==="X"?"O":"X";
+  boardState[index]=opSym;
+  createBoard();
+  myTurn=true;
+  statusText.textContent="✅ Your Turn ("+mySymbol+")";
+  startTurnTimer();
+  if(checkWinner()) return;
+  checkDraw();
+}
+
+// ── AI ──
+function aiMove(){
+  if(!gameActive) return;
+  const d=difficultySelect.value;
+  let move;
+  if(d==="easy")      move=Math.random()<0.7?randomMove():aggressiveMove();
+  else if(d==="medium") move=aggressiveMove();
+  else if(d==="hard")   move=Math.random()<0.9?bestMove():aggressiveMove();
+  else                  move=bestMove();
+  if(move===undefined||move===null) return;
+  boardState[move]="O"; createBoard();
+  if(checkWinner()) return;
+  if(checkDraw()) return;
+  switchPlayer();
+}
+
+function randomMove(){
+  let e=[]; boardState.forEach((c,i)=>{if(c==="")e.push(i);}); return e[Math.floor(Math.random()*e.length)];
+}
+
+function aggressiveMove(){
+  for(let [a,b,c] of winPatterns){
+    let v=[boardState[a],boardState[b],boardState[c]];
+    if(v.filter(x=>x==="O").length===2&&v.includes("")){
+      if(boardState[a]==="")return a; if(boardState[b]==="")return b; return c;
+    }
+  }
+  for(let [a,b,c] of winPatterns){
+    let v=[boardState[a],boardState[b],boardState[c]];
+    if(v.filter(x=>x==="X").length===2&&v.includes("")){
+      if(boardState[a]==="")return a; if(boardState[b]==="")return b; return c;
+    }
+  }
+  if(boardState[4]==="")return 4;
+  let corners=[0,2,6,8].filter(i=>boardState[i]==="");
+  if(corners.length>0)return corners[Math.floor(Math.random()*corners.length)];
+  return randomMove();
+}
+
+function bestMove(){
+  let best=-Infinity,move=randomMove();
+  for(let i=0;i<9;i++){
+    if(boardState[i]===""){
+      boardState[i]="O";
+      let s=minimax(boardState,0,false);
+      boardState[i]="";
+      if(s>best){best=s;move=i;}
+    }
+  }
+  return move;
+}
+
+function minimax(b,d,max){
+  let r=evaluateBoard(b); if(r!==null)return r-d;
+  if(max){
+    let best=-Infinity;
+    for(let i=0;i<9;i++){if(b[i]===""){b[i]="O";best=Math.max(best,minimax(b,d+1,false));b[i]="";}}
+    return best;
+  } else {
+    let best=Infinity;
+    for(let i=0;i<9;i++){if(b[i]===""){b[i]="X";best=Math.min(best,minimax(b,d+1,true));b[i]="";}}
+    return best;
+  }
+}
+
+function evaluateBoard(b){
+  for(let [a,bc,c] of winPatterns){
+    if(b[a]&&b[a]===b[bc]&&b[a]===b[c]) return b[a]==="O"?10:-10;
+  }
+  if(!b.includes(""))return 0; return null;
+}
+
+// ── Players / Turns ──
+function switchPlayer(){
+  currentPlayer=currentPlayer==="X"?"O":"X";
+  statusText.textContent=`Player ${currentPlayer}'s Turn`;
+  startTurnTimer();
+}
+
+function checkWinner(){
+  for(let [a,b,c] of winPatterns){
+    if(boardState[a]&&boardState[a]===boardState[b]&&boardState[a]===boardState[c]){
+      gameActive=false;
+      const cells=document.querySelectorAll(".cell");
+      cells[a].classList.add("win"); cells[b].classList.add("win"); cells[c].classList.add("win");
+      boardState[a]==="X"?xScore++:oScore++;
+      updateScores(); vibrate([200,100,200,100,300]);
+      const winner = modeSelect.value==="online"
+        ? (boardState[a]===mySymbol?"🎉 You Win!":"😞 You Lose!")
+        : `🎉 ${boardState[a]} Wins!`;
+      statusText.textContent=winner;
+      clearInterval(turnInterval);
+      setTimeout(()=>{ if(started) doRestart(); },3000);
+      return true;
+    }
+  }
+  return false;
+}
+
+function checkDraw(){
+  if(!boardState.includes("")){
+    gameActive=false; drawScore++;
+    updateScores(); vibrate([100,50,100]);
+    statusText.textContent="🤝 Draw Game";
+    clearInterval(turnInterval);
+    setTimeout(()=>{ if(started) doRestart(); },3000);
+    return true;
+  }
+  return false;
+}
+
+function doRestart(){
+  if(modeSelect.value==="online"&&ws&&ws.readyState===1){
+    if(mySymbol==="X") ws.send(JSON.stringify({type:"restart"}));
+  } else {
+    restartGame();
+  }
+}
+
+function restartGame(){
+  boardState=["","","","","","","","",""];
+  gameActive=true; currentPlayer="X";
+  if(modeSelect.value==="online"){
+    myTurn=mySymbol==="X";
+    statusText.textContent=myTurn?"✅ Your Turn (X)":"⏳ Opponent's Turn (X goes first)";
+  } else {
+    statusText.textContent="Player X's Turn";
+  }
+  createBoard();
+  startTurnTimer();
+}
+
+// ── Timers ──
+function startMatchTimer(){
+  clearInterval(matchInterval);
+  matchTimeLeft=parseInt(matchTimeSelect.value);
+  matchInterval=setInterval(()=>{
+    if(!started){ clearInterval(matchInterval); return; }
+    matchTimeLeft--;
+    const m=Math.floor(matchTimeLeft/60).toString().padStart(2,"0");
+    const s=(matchTimeLeft%60).toString().padStart(2,"0");
+    matchTimerText.textContent=`🏆 Match: ${m}:${s}`;
+    if(matchTimeLeft<=0){
+      clearInterval(matchInterval); clearInterval(turnInterval);
+      gameActive=false; started=false;
+      board.classList.add("locked");
+      const winner = xScore>oScore?"X Wins the Match! 🏆":oScore>xScore?"O Wins the Match! 🏆":"Match Draw! 🤝";
+      statusText.textContent=winner;
+      vibrate([300,100,300,100,500]);
+    }
+  },1000);
+}
+
+function startTurnTimer(){
+  clearInterval(turnInterval);
+  turnTimeLeft=10;
+  turnTimerText.textContent="⏳ Turn: 10";
+  turnInterval=setInterval(()=>{
+    if(!gameActive){ clearInterval(turnInterval); return; }
+    turnTimeLeft--;
+    turnTimerText.textContent=`⏳ Turn: ${turnTimeLeft}`;
+    if(turnTimeLeft<=0){
+      clearInterval(turnInterval);
+      if(modeSelect.value!=="online"){
+        // Auto-skip turn on timeout
+        if(modeSelect.value==="ai"&&currentPlayer==="O") aiMove();
+        else switchPlayer();
+      }
+    }
+  },1000);
+}
+</script>
+</body>
+</html>
